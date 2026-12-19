@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta property="og:title" content="Test de connexion Ayayao"><meta property="og:description" content="Un test d'une minute pour choisir où placer le serveur.">
+<title>Test de connexion Ayayao</title>
+<style>
+body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#fff;color:#222}
+main{max-width:34rem;margin:auto;padding:20px}
+h1{font-size:1.5rem;margin:.2em 0}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input,select,button,textarea{font:inherit;width:100%;box-sizing:border-box;padding:12px;border:1px solid #888;border-radius:8px;background:#fff;color:#222}
+button,.send{display:block;margin-top:18px;background:#9a4a10;color:#fff;border:0;font-weight:700;text-align:center;text-decoration:none;padding:14px;border-radius:8px}
+button:disabled{background:#777}
+.box{background:#fdecc8;padding:12px;border-radius:8px}
+textarea{height:15em;margin-top:14px;font-size:15px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Test de connexion Ayayao</h1>
+<p>Ce test cherche la ville où placer le serveur. Il dure environ une minute et utilise moins de 1 Mo.</p>
+<noscript><p class="box"><b>Le test ne peut pas démarrer ici.</b> Ouvrez ce fichier avec Chrome.</p></noscript>
+<label for="town">Votre ville</label><input id="town" placeholder="Abidjan" autocomplete="off">
+<label for="net">Votre connexion en ce moment</label>
+<select id="net"><option value="">Choisissez</option><option>Orange, données mobiles</option><option>MTN, données mobiles</option><option>Moov, données mobiles</option><option>Wi-Fi</option><option>Autre</option></select>
+<button id="go">Démarrer le test</button>
+<p id="state" role="status"></p>
+<div id="end" hidden>
+<a class="send" id="wa" href="#">Envoyer le résultat par WhatsApp</a>
+<p>Si le bouton ne marche pas, copiez ce texte ou faites une capture d'écran :</p>
+<textarea id="out" readonly aria-label="Résultat"></textarea></div>
+</main><script>
+var SITES=[["Londres","gb-lon-1"],["Francfort","eu-central-1"],["New York (Newark)","us-east-1"],["Washington","us-iad-1"]];
+var ROUNDS=20,LIMIT=10000,$=function(i){return document.getElementById(i)};
+async function once(host){
+  var c=new AbortController(),t=setTimeout(function(){c.abort()},LIMIT),a=performance.now();
+  try{await fetch("https://"+host+".linodeobjects.com/?t="+Date.now()+Math.random(),{method:"HEAD",mode:"no-cors",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:c.signal});return performance.now()-a}
+  catch(e){return null}finally{clearTimeout(t)}
+}
+function at(l,p){return l.length?Math.round(l[Math.min(l.length-1,Math.floor(l.length*p))]):null}
+$("go").onclick=async function(){
+  if(!$("net").value){$("state").textContent="Choisissez d'abord votre connexion.";return}
+  $("go").disabled=true;$("end").hidden=true;
+  var r=SITES.map(function(){return{first:null,l:[],bad:0}});
+  for(var k=0;k<=ROUNDS;k++){
+    $("state").textContent="Test en cours : "+Math.round(100*k/(ROUNDS+1))+" %. Gardez cette page ouverte.";
+    for(var j=0;j<SITES.length;j++){
+      var i=(j+k)%SITES.length,v=await once(SITES[i][1]);
+      if(v===null)r[i].bad++;else if(k===0)r[i].first=v;else r[i].l.push(v);
+    }
+  }
+  var lines=["Test Ayayao",new Date().toLocaleString("fr-FR"),"Ville : "+($("town").value||"non indiquée"),"Connexion : "+$("net").value,""];
+  SITES.forEach(function(s,i){var x=r[i];x.l.sort(function(a,b){return a-b});
+    lines.push(s[0]+" : "+(x.l.length?at(x.l,.5)+" ms (lent : "+at(x.l,.9)+", premier : "+(x.first===null?"échec":Math.round(x.first))+", échecs : "+x.bad+"/"+(ROUNDS+1)+")":"aucune réponse"))});
+  var txt=lines.join("\n");
+  $("out").value=txt;$("wa").href="https://wa.me/?text="+encodeURIComponent(txt);
+  $("state").textContent=r.some(function(x){return x.l.length})?"Terminé. Merci !":"Aucune réponse. Vérifiez la connexion, puis recommencez.";
+  $("end").hidden=false;$("go").disabled=false;$("go").textContent="Refaire le test";
+};
+</script></body></html>
